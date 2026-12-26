@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bocconi şans hesaplayıcı</title>
+<meta name="claude:search" content="Bocconi Winter round chance estimator. Enter a program, SAT score and GPA to see whether an undergraduate application looks safe, up to luck or cooked. Based on a small sample with an assumed Winter adjustment.">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#eef2f8;--ink:#0a2350;--mut:#4d5d7d;--box:#fff;--line:#c4cfe2;--ok:#17704a;--mid:#8a5a00;--no:#a52a35;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1830;--ink:#e8eefb;--mut:#a3b1cf;--box:#132445;--line:#2c4270;--ok:#6fd6a4;--mid:#f0bd55;--no:#ff8f98}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1830;--ink:#e8eefb;--mut:#a3b1cf;--box:#132445;--line:#2c4270;--ok:#6fd6a4;--mid:#f0bd55;--no:#ff8f98}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.5rem 1rem}
+h1{font:700 1.8rem/1.2 Georgia,serif;margin:0 0 1rem}
+label{display:block;margin:.8rem 0 .2rem}
+input,select{width:100%;padding:.7rem;font:inherit;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:6px}
+#out{margin:1.5rem 0;padding:1rem 0;border-block:3px solid var(--ink)}
+#score{font:700 3rem/1 Georgia,serif}
+#verdict{font-size:1.4rem;font-weight:700}
+p{color:var(--mut);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Bocconi Winter chance estimator</h1>
+<label for="p">Program</label><select id="p"></select>
+<label for="s">SAT (400–1600)</label>
+<input id="s" type="number" inputmode="numeric" min="400" max="1600" step="10">
+<label for="g">GPA (out of 10)</label><input id="g" type="number" inputmode="decimal" min="0" max="10" step="0.001">
+<div id="out" aria-live="polite"><div id="score">–</div><div id="verdict"></div><p id="why">Enter your SAT and GPA.</p></div>
+<p>This is not an admission probability. Score = SAT/1600 × 55 + GPA/10 × 45, an assumed conversion. Winter thresholds are estimated by adding the equivalent of 35 SAT points to thresholds from a handful of applications. This adjustment is an assumption, not a Bocconi figure.</p>
+</main>
+<script>
+const f=(s,g)=>s/1600*55+g/10*45;
+// [highest rejection, lowest admit or cut-off], each [SAT, GPA]
+const D={
+"Economics":[[1490,9.955],[1500,9.955]],
+"BAI":[[1450,9.955],[1460,9.955]],
+"Finance":[[1450,9.975],[1460,9.98]],
+"BEMACS":[[1400,9.955],[1410,9.955]],
+"Management":[[1390,10],[1440,9.875]],
+"BIG":[[1390,9.955],[1400,9.96]],
+"Arts and Cultures":[[1360,9.96],[1370,9.965]]};
+const $=id=>document.getElementById(id);
+for(const k in D)$("p").add(new Option(k));
+function run(){
+ const s=+$("s").value,g=+$("g").value;
+ const ok=s>=400&&s<=1600&&g>0&&g<=10;
+ if(!ok){$("score").textContent="–";$("verdict").textContent="";$("why").textContent="Enter SAT (400–1600) and GPA (0–10).";return}
+ const x=f(s,g),[r,a]=D[$("p").value].map(v=>f(...v)+35/1600*55),e=1e-9;
+ const [t,c]=x>=a-e?["dont worry and chill","ok"]:x>r+e?["maybe if you are lucky","mid"]:["u are cooked🥀🥀","no"];
+ $("score").textContent=x.toFixed(1);
+ $("verdict").textContent=t;$("verdict").style.color=`var(--${c})`;
+ $("why").textContent=`Estimated Winter range for this program: cooked at ${r.toFixed(1)} or below, chill from ${a.toFixed(1)}.`;
+}
+["p","s","g"].forEach(i=>$(i).addEventListener("input",run));
+</script>
+</body>
+</html>
